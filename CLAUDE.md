@@ -54,6 +54,15 @@ node --test
 
 No linter or type checker configured (matches `pm5-base`).
 
+## Deploying
+
+Every push to `main` runs `.github/workflows/deploy-pages.yml`: `node --test`,
+then it copies `index.html`, the root `*.js`, `style.css` and pm5-base's
+`lib/` and `ui/` into the site. A check step then fails the deploy if any
+file `index.html` (or a quoted path in the root scripts) loads is missing.
+A new root `.js` file is picked up automatically; a new folder or other file
+type needs a line in the copy step.
+
 ## Architecture
 
 Recording is **decoupled from the event stream** rather than driven by it:
