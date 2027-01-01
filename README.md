@@ -61,3 +61,5 @@ required:
 ```
 node --test
 ```
+
+GitHub Actions runs them on every pull request, and again before each deploy.
