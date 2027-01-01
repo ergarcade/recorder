@@ -16,13 +16,13 @@ Chrome or Edge (BLE/HID both need Chromium; Mock works in any browser):
 python3 -m http.server 8000
 ```
 
-Then visit `http://localhost:8000/`, pick a transport, and click Connect.
+Then visit `http://localhost:8000/`, choose a **Source**, and click Connect.
 Recording starts automatically. Click **Export CSV (Concept2 Logbook)** any
 time after the first sample (once a second) to download the reduced-field
 CSV, or **Export Events (JSON)** to download every raw message the monitor
 sent, timestamped, for full-fidelity playback.
 
-Picking **Mock** reveals a file picker: choose a previously exported `.csv`
+Choosing **Mock** as the source reveals a file picker: choose a previously exported `.csv`
 (Concept2 Logbook format) or `.json` (ours) to replay that session instead of
 the shipped demo workout — handy for testing playback of your own
 recordings.

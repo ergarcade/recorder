@@ -17,8 +17,8 @@ offers two exports:
   meant for richer playback than the CSV format's fixed columns can hold.
 
 The Mock transport can replay either export back: pick a `.csv` (Concept2
-Logbook format) or `.json` (ours) via `#mock-file`, or leave it unset to
-replay the shipped demo CSV as before.
+Logbook format) or `.json` (ours) under **Source**, or leave it unset to
+replay the shipped demo CSV.
 
 Plain HTML/CSS/JS, no build step, no framework.
 
@@ -29,7 +29,7 @@ recording/export layer on top.
 
 ```
 index.html   page shell + live readout markup
-app.js       transport connect flow + recording lifecycle + CSV/JSON export
+app.js       recording lifecycle + CSV/JSON export
 slots.js     pure event -> running-sample merge, DOM-free
 csv.js       pure sample-array -> CSV serialization, DOM-free
 events.js    pure raw-event -> JSON serialization, DOM-free
@@ -44,7 +44,7 @@ pm5-base/    submodule
 python3 -m http.server 8000
 ```
 
-Visit `http://localhost:8000/`, pick a transport, click Connect. Mock needs
+Visit `http://localhost:8000/`, choose a source, click Connect. Mock needs
 no hardware and works in any browser; BLE/HID need Chrome or Edge and a real
 PM5.
 
@@ -77,17 +77,10 @@ Recording is **decoupled from the event stream** rather than driven by it:
   that column blank. `applyEvent(current, data)` returns a new object with
   whichever slots `data` carries updated, everything else carried over
   unchanged. Pure, DOM-free, node-tested (`test/slots.test.mjs`).
-- **`app.js`** — the connect/lifecycle wiring (`TRANSPORTS` map, `connecting`/
-  `connected`/`disconnected` handlers) is carried over near-verbatim from
-  `pm5-base/example/app.js` and `virtual-monitor`'s `app.js`.
-  `TRANSPORTS.mock.build()` reads `#mock-file`'s selected file (hidden/shown
-  and enabled/disabled alongside `#mock-speed` and `#transport`, Mock-only,
-  locked while connected): no file falls back to the shipped demo CSV via
-  `loadSamples`, a `.json` file uses `loadEvents` (`eventsSource.loadFromFile`,
-  pm5-base), anything else uses `loadSamples` (`csvSource.loadFromFile`). A
-  bad/malformed upload surfaces through the existing `connect().catch(...)` —
-  no extra error handling needed, since parsing happens inside the loader
-  `PM5Mock.connect()` already awaits.
+- **`app.js`** — choosing a source, connecting and the header all come from
+  `createAppShell()` in `pm5-base/ui/app-shell.js` (see "The shared interface"
+  in `pm5-base/README.md`); change them there. It also reports a file that
+  can't be replayed.
 
   On every message event, `current = applyEvent(current, event.data)` and the live
   readout re-renders from `current` (formatted with `pm5printables`'
@@ -140,10 +133,8 @@ Recording is **decoupled from the event stream** rather than driven by it:
   `PM5Mock` instance and checking every dispatched sub-message is captured
   and JSON round-trips.
 - **`index.html`** loads `pm5-base/lib/*.js` via `<script>` tags, then
-  `pm5-base/ui/info-modal.js`, `slots.js`, `csv.js`, `events.js`, `app.js`.
-  Page order top to bottom: the `#info-modal` dialog (content only — its
-  open/close wiring is `initInfoModal()`, called from `app.js`'s
-  `DOMContentLoaded`, see `pm5-base/README.md`'s "Shared header UI" section),
+  `pm5-base/ui/*.js`, `slots.js`, `csv.js`, `events.js`, `app.js`.
+  Page order top to bottom: the `#info-modal` dialog (content only),
   recording status/export card, the fixed "canonical" `.readout` cards
   (`SLOTS` fields, always present), then `#metric-cards` — smaller cards,
   one per raw key, appearing as each is first seen and updating in place

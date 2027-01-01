@@ -20,35 +20,25 @@
         <script src="pm5-base/lib/mock-data/csv-source.js"></script>
         <script src="pm5-base/lib/mock-data/events-source.js"></script>
         <script src="pm5-base/lib/pm5-fields.js"></script>
+        <script src="pm5-base/lib/pm5-connection.js"></script>
+        <script src="pm5-base/lib/pm5-signal.js"></script>
         <script src="pm5-base/ui/info-modal.js"></script>
+        <script src="pm5-base/ui/wake-lock.js"></script>
+        <script src="pm5-base/ui/app-shell.js"></script>
         <script src="slots.js"></script>
         <script src="csv.js"></script>
         <script src="events.js"></script>
         <script src="app.js"></script>
 
         <link rel="stylesheet" href="pm5-base/ui/info-modal.css">
+        <link rel="stylesheet" href="pm5-base/ui/wake-lock.css">
+        <link rel="stylesheet" href="pm5-base/ui/app-shell.css">
         <link rel="stylesheet" href="style.css">
     </head>
 
     <body>
         <header>
             <h1>PM5 Recorder</h1>
-            <div id="controls">
-                <select id="transport" aria-label="Transport">
-                    <option value="bluetooth">Bluetooth</option>
-                    <option value="usb">USB</option>
-                    <option value="mock">Mock</option>
-                </select>
-                <select id="mock-speed" aria-label="Mock replay speed" hidden>
-                    <option value="1" selected>1x</option>
-                    <option value="2">2x</option>
-                    <option value="4">4x</option>
-                    <option value="8">8x</option>
-                    <option value="16">16x</option>
-                </select>
-                <input type="file" id="mock-file" aria-label="Workout file to replay (Concept2 Logbook CSV or our own JSON export)" accept=".csv,.json" hidden>
-                <button id="connect">Connect</button>
-            </div>
         </header>
 
         <main>
@@ -79,7 +69,7 @@
 
                 <h2>Usage</h2>
                 <ul>
-                    <li>Pick <strong>Bluetooth</strong> or <strong>USB</strong>, click <strong>Connect</strong>,
+                    <li>Choose <strong>Bluetooth</strong> or <strong>USB</strong> under <strong>Source</strong>, click <strong>Connect</strong>,
                         and pick the PM5 from the browser's device picker.</li>
                     <li>Row, ski, or bike. The canonical stats update live, and every raw metric the
                         monitor reports appears below as its own card.</li>
@@ -89,10 +79,10 @@
 
                 <h2>Mock</h2>
                 <p>
-                Pick <strong>Mock</strong> to try it without hardware. Choose a replay speed, optionally
+                Choose <strong>Mock</strong> under <strong>Source</strong> to try it without hardware. Choose a replay speed, optionally
                 upload a previously recorded workout (a Concept2 Logbook <code>.csv</code> export, or one of
                 this app's own <code>.json</code> Export Events files), and click <strong>Connect</strong>.
-                Leave the file picker empty to replay a bundled demo workout instead.
+                Without a file, it replays a bundled demo workout.
                 </p>
                 <p>
                 <a target="_blank" href="https://github.com/ergarcade/recorder">Source on GitHub</a>.
