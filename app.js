@@ -1,27 +1,5 @@
 const el = sel => document.querySelector(sel);
 
-// Transport id -> how to build it and whether the browser supports it. All
-// three classes share the same EventTarget-native API (connect/disconnect/
-// connected + connecting/connected/disconnected events + MESSAGE_EVENTS), so
-// everything below is transport-agnostic.
-const TRANSPORTS = {
-    bluetooth: { label: 'Bluetooth', build: () => new PM5(),    supported: () => !!navigator.bluetooth },
-    usb:       { label: 'USB',       build: () => new PM5HID(), supported: () => !!navigator.hid },
-    mock: {
-        label: 'Mock',
-        build: () => {
-            const file = el('#mock-file').files[0];
-            const source = !file
-                ? { loadSamples: () => csvSource.loadFromUrl('pm5-base/lib/mock-data/concept2-result-44214428.csv') }
-                : file.name.endsWith('.json')
-                ? { loadEvents: () => eventsSource.loadFromFile(file) }
-                : { loadSamples: () => csvSource.loadFromFile(file) };
-            return new PM5Mock({ ...source, emulate: 'ble', speed: Number(el('#mock-speed').value), loop: true });
-        },
-        supported: () => true,
-    },
-};
-
 // How to format each slot's live value for the readout -- pm5printables'
 // generic formatters apply directly, no need to look a key up in pm5fields.
 const SLOT_PRINTABLE = {
@@ -36,7 +14,6 @@ const SLOT_PRINTABLE = {
 
 const SAMPLE_INTERVAL_MS = 1000;
 
-let monitor = null;
 let current = {};
 let samples = [];
 let events = [];
@@ -105,35 +82,6 @@ const sampleTick = () => {
     updateReadout();
 };
 
-const cbConnecting = () => {
-    el('#connect').textContent = 'Connecting';
-    el('#connect').disabled = true;
-    el('#transport').disabled = true;
-    el('#mock-file').disabled = true;
-};
-
-const cbConnected = () => {
-    el('#connect').textContent = 'Disconnect';
-    el('#connect').disabled = false;
-    resetRecording();
-    sampleTimer = setInterval(sampleTick, SAMPLE_INTERVAL_MS);
-
-    // Instance-first: PM5Mock sets MESSAGE_EVENTS per instance (shape depends
-    // on `emulate`); PM5/PM5HID only have the static list.
-    const events = monitor.MESSAGE_EVENTS ?? monitor.constructor.MESSAGE_EVENTS;
-    for (const type of events) monitor.addEventListener(type, cbMessage);
-};
-
-const cbDisconnected = () => {
-    el('#connect').textContent = 'Connect';
-    el('#connect').disabled = false;
-    el('#transport').disabled = false;
-    el('#mock-file').disabled = false;
-    clearInterval(sampleTimer);
-    sampleTimer = null;
-    monitor = null;
-};
-
 const cbMessage = (event) => {
     if (event.data.ergMachineType !== undefined) machineType = event.data.ergMachineType;
     current = applyEvent(current, event.data);
@@ -163,58 +111,20 @@ const exportEvents = () => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    const transportSel = el('#transport');
-    const speedSel = el('#mock-speed');
-    const fileSel = el('#mock-file');
-
-    // Flag unsupported transports and default to the first supported one.
-    let firstSupported = null;
-    for (const [id, t] of Object.entries(TRANSPORTS)) {
-        const opt = transportSel.querySelector(`option[value="${id}"]`);
-        if (!opt) continue;
-        if (t.supported()) {
-            firstSupported ??= id;
-        } else {
-            opt.disabled = true;
-            opt.textContent += ' (unsupported)';
-        }
-    }
-    if (firstSupported) transportSel.value = firstSupported;
-
-    // The speed control and file picker only apply to Mock.
-    const syncMockControlsVisibility = () => {
-        const isMock = transportSel.value === 'mock';
-        speedSel.hidden = !isMock;
-        fileSel.hidden = !isMock;
-    };
-    syncMockControlsVisibility();
-    transportSel.addEventListener('change', syncMockControlsVisibility);
-    speedSel.addEventListener('change', () => monitor?.setSpeed?.(Number(speedSel.value)));
-
-    el('#connect').addEventListener('click', () => {
-        if (monitor?.connected()) {
-            monitor.disconnect();
-            return;
-        }
-
-        const t = TRANSPORTS[transportSel.value];
-        if (!t.supported()) {
-            alert(`${t.label} is not supported by this browser.`);
-            return;
-        }
-
-        monitor = t.build();
-        monitor.addEventListener('connecting', cbConnecting);
-        monitor.addEventListener('connected', cbConnected);
-        monitor.addEventListener('disconnected', cbDisconnected);
-
-        monitor.connect()
-            .then(() => { if (!monitor?.connected()) cbDisconnected(); })  // picker cancelled
-            .catch((error) => { console.log(error); cbDisconnected(); });
+    createAppShell({
+        name: 'recorder',
+        readout: false,     // the page shows these numbers itself
+        theme: true,
+        on: {
+            connected: () => {
+                resetRecording();
+                sampleTimer = setInterval(sampleTick, SAMPLE_INTERVAL_MS);
+            },
+            disconnected: () => clearInterval(sampleTimer),
+            message: cbMessage,
+        },
     });
-
     el('#export').addEventListener('click', exportCsv);
     el('#export-events').addEventListener('click', exportEvents);
     updateReadout();
-    initInfoModal();
 });
