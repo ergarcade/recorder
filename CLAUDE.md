@@ -56,6 +56,8 @@ No linter or type checker configured (matches `pm5-base`).
 
 ## Deploying
 
+Every pull request runs `node --test` (`.github/workflows/test.yml`).
+
 Every push to `main` runs `.github/workflows/deploy-pages.yml`: `node --test`,
 then it copies `index.html`, the root `*.js`, `style.css` and pm5-base's
 `lib/` and `ui/` into the site. A check step then fails the deploy if any
